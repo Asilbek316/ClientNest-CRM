@@ -46,6 +46,7 @@ public class EmployeeMenu extends RoleMenu {
         io.println("Name          : " + e.getName());
         io.println("Department    : " + e.getDepartment());
         io.println("Employee type : " + e.getEmployeeType());
+        io.println("Current plan  : " + (e.getTaskPlanId() == null ? "-" : "#" + e.getTaskPlanId()));
         io.println("Product       : " + (e.getProductId() == null ? "-" : "#" + e.getProductId() + " " + e.getProductName()));
         io.println("Salary        : " + ConsoleIO.money(e.getSalary()));
     }
@@ -64,10 +65,10 @@ public class EmployeeMenu extends RoleMenu {
 
     private void printPlans(List<TaskPlan> plans) {
         io.title("My work plan");
-        TablePrinter t = new TablePrinter("Plan", "Customer", "Planned profit", "Planned time", "Status", "As planned");
+        TablePrinter t = new TablePrinter("Plan", "Customer", "Planned profit", "Planned time", "Implementation", "Completed as planned");
         for (TaskPlan p : plans)
             t.row(p.getPlanId(), p.getCustomerName(), ConsoleIO.money(p.getPlannedProfit()), p.getPlannedTime(),
-                    p.getStatus().getLabel(), p.getStatus() == PlanStatus.DONE ? (p.isCompletedOnPlan() ? "yes" : "no (late)") : "-");
+                    p.getImplementation().getLabel(), p.getImplementation() == PlanStatus.DONE ? (p.isCompletedAsPlanned() ? "yes" : "no (late)") : "-");
         t.print(io);
     }
 
@@ -80,7 +81,7 @@ public class EmployeeMenu extends RoleMenu {
         for (int i = 0; i < all.length; i++) io.println("  " + (i + 1) + ". " + all[i].getLabel());
         PlanStatus status = all[io.number("New status", 1, all.length) - 1];
         TaskPlan p = employees.updatePlanProgress(session, planId, status, LocalDate.now());
-        io.ok("Plan #" + p.getPlanId() + " is now " + p.getStatus().getLabel()
-                + (p.getStatus() == PlanStatus.DONE ? (p.isCompletedOnPlan() ? ", completed as planned." : ", completed after the planned time.") : "."));
+        io.ok("Plan #" + p.getPlanId() + " is now " + p.getImplementation().getLabel()
+                + (p.getImplementation() == PlanStatus.DONE ? (p.isCompletedAsPlanned() ? ", completed as planned." : ", completed after the planned time.") : "."));
     }
 }

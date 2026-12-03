@@ -29,7 +29,7 @@ public abstract class RoleMenu {
     /** Shows the menu until the user logs out (0). Returns false when the session must end. */
     public final void run() {
         while (true) {
-            io.title(title() + " - " + session.getUsername());
+            io.title(title() + " - " + session.getName());
             String[] opts = options();
             for (int i = 0; i < opts.length; i++) io.println("  " + (i + 1) + ". " + opts[i]);
             io.println("  0. Log out");

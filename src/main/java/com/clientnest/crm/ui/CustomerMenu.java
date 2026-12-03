@@ -46,11 +46,10 @@ public class CustomerMenu extends RoleMenu {
         Customer c = customers.myProfile(session);
         io.println("Customer ID   : " + c.getCustomerId());
         io.println("Name          : " + c.getName());
-        io.println("Phone         : " + c.getPhone());
-        io.println("E-mail        : " + (c.getEmail() == null ? "-" : c.getEmail()));
+        io.println("Contact       : " + c.getContact());
         io.println("Address       : " + c.getAddress());
-        io.println("Credit rating : " + c.getCreditRating());
-        io.println("Contact person: " + (c.getContactName() == null ? "-" : c.getContactName()));
+        io.println("Credit        : " + c.getCredit());
+        io.println("Employee      : " + (c.getOwnerName() == null ? "-" : c.getOwnerName()));
     }
 
     private void feedback() {

@@ -5,15 +5,17 @@ import com.clientnest.crm.model.Customer;
 import com.clientnest.crm.model.Employee;
 import com.clientnest.crm.model.EmployeePerformance;
 import com.clientnest.crm.model.Product;
-import com.clientnest.crm.model.Purchase;
 import com.clientnest.crm.service.AuthService;
 import com.clientnest.crm.service.CustomerService;
 import com.clientnest.crm.service.PerformanceService;
 import com.clientnest.crm.service.ProductService;
 import com.clientnest.crm.service.Session;
+import com.clientnest.crm.service.ValidationException;
 import com.clientnest.crm.service.Validator;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 
@@ -76,16 +78,18 @@ public class AdminMenu extends RoleMenu {
         io.title("Add customer");
         Customer c = new Customer();
         c.setName(io.line("Name"));
-        c.setPhone(io.line("Phone"));
-        c.setEmail(io.line("E-mail (optional)"));
+        c.setContact(io.line("Contact (phone or e-mail)"));
         c.setAddress(io.line("Address"));
-        String rating = io.line("Credit rating A-E (empty = C)");
-        c.setCreditRating(rating.isEmpty() ? 'C' : Validator.creditRating(rating));
-        c.setContactId(chooseContact(null));
-        String username = io.line("Login username for the customer");
+        String credit = io.line("Credit A-E (empty = C)");
+        c.setCredit(credit.isEmpty() ? 'C' : Validator.credit(credit));
+        printProducts(io, products.listProducts(session));
+        c.setProductIds(Validator.productIds(io.line("Purchased product IDs, comma separated (empty = none)")));
+        c.setConsumptionTime(parseTime(io.line("Latest consumption time yyyy-MM-dd HH:mm (empty = none)")));
+        c.setOwnerEmployeeId(chooseOwner(null));
+        c.setConsumptionAmount(Validator.amount(io.line("Accumulated consumption amount (empty = 0)"), "Consumption amount"));
         String password = io.password("Initial password (6+ chars, letter and digit)");
-        int id = customers.addCustomer(session, c, username, password);
-        io.ok("Customer #" + id + " added. Login: " + username.trim());
+        int id = customers.addCustomer(session, c, password);
+        io.ok("Customer #" + id + " added. The customer logs in with ID " + id + ".");
     }
 
     private void modifyCustomer() {
@@ -93,12 +97,17 @@ public class AdminMenu extends RoleMenu {
         Customer c = customers.getCustomer(session, io.number("Customer ID", 1, Integer.MAX_VALUE));
         io.println("Press Enter to keep the current value.");
         c.setName(io.edit("Name", c.getName()));
-        c.setPhone(io.edit("Phone", c.getPhone()));
-        String email = io.edit("E-mail ('-' to clear)", c.getEmail());
-        c.setEmail("-".equals(email) ? null : email);
+        c.setContact(io.edit("Contact", c.getContact()));
         c.setAddress(io.edit("Address", c.getAddress()));
-        c.setCreditRating(Validator.creditRating(io.edit("Credit rating A-E", String.valueOf(c.getCreditRating()))));
-        c.setContactId(chooseContact(c.getContactId()));
+        c.setCredit(Validator.credit(io.edit("Credit A-E", String.valueOf(c.getCredit()))));
+        String ids = io.edit("Purchased product IDs ('-' = none)", c.getProductIds());
+        c.setProductIds("-".equals(ids) ? "" : Validator.productIds(ids));
+        String time = io.edit("Latest consumption time yyyy-MM-dd HH:mm ('-' = none)",
+                c.getConsumptionTime() == null ? "" : c.getConsumptionTime().format(TIME));
+        c.setConsumptionTime("-".equals(time) ? null : parseTime(time));
+        c.setOwnerEmployeeId(chooseOwner(c.getOwnerEmployeeId()));
+        c.setConsumptionAmount(Validator.amount(io.edit("Accumulated consumption amount", c.getConsumptionAmount().toPlainString()),
+                "Consumption amount"));
         customers.updateCustomer(session, c);
         io.ok("Customer #" + c.getCustomerId() + " updated.");
     }
@@ -106,8 +115,7 @@ public class AdminMenu extends RoleMenu {
     private void deleteCustomer() {
         io.title("Delete customer");
         Customer c = customers.getCustomer(session, io.number("Customer ID", 1, Integer.MAX_VALUE));
-        io.println("Customer #" + c.getCustomerId() + " " + c.getName() + ", " + c.getPhone());
-        io.println("Their purchase records and login account will also be deleted.");
+        io.println("Customer #" + c.getCustomerId() + " " + c.getName() + ", " + c.getContact());
         if (io.confirm("Delete this customer?")) {
             customers.deleteCustomer(session, c.getCustomerId());
             io.ok("Customer deleted.");
@@ -118,36 +126,47 @@ public class AdminMenu extends RoleMenu {
 
     private void queryCustomers() {
         io.title("Query customer information");
-        List<Customer> list = customers.searchCustomers(session, io.line("ID, name, phone, e-mail or address (empty = all)"));
+        List<Customer> list = customers.searchCustomers(session, io.line("ID, name, contact or address (empty = all)"));
         printCustomers(io, list);
     }
 
     static void printCustomers(ConsoleIO io, List<Customer> list) {
-        TablePrinter t = new TablePrinter("ID", "Name", "Phone", "E-mail", "Address", "Credit", "Contact");
+        TablePrinter t = new TablePrinter("ID", "Name", "Contact", "Address", "Credit", "Product IDs", "Consumption time",
+                "Employee", "Consumption amount");
         for (Customer c : list)
-            t.row(c.getCustomerId(), c.getName(), c.getPhone(), c.getEmail(), c.getAddress(), c.getCreditRating(),
-                    c.getContactId() == null ? "-" : "#" + c.getContactId() + " " + c.getContactName());
+            t.row(c.getCustomerId(), c.getName(), c.getContact(), c.getAddress(), c.getCredit(),
+                    c.getProductIds().isEmpty() ? "-" : c.getProductIds(),
+                    c.getConsumptionTime() == null ? "-" : c.getConsumptionTime().format(TIME),
+                    c.getOwnerEmployeeId() == null ? "-" : "#" + c.getOwnerEmployeeId() + " " + c.getOwnerName(),
+                    ConsoleIO.money(c.getConsumptionAmount()));
         t.print(io);
     }
 
     private void purchasedProducts() {
         io.title("Products purchased by a customer");
-        int id = io.number("Customer ID", 1, Integer.MAX_VALUE);
-        Customer c = customers.getCustomer(session, id);
-        io.println("Customer #" + c.getCustomerId() + " " + c.getName());
-        printConsumption(io, customers.purchasedProducts(session, id));
+        ConsumptionReport r = customers.purchasedProducts(session, io.number("Customer ID", 1, Integer.MAX_VALUE));
+        io.println("Customer #" + r.getCustomer().getCustomerId() + " " + r.getCustomer().getName());
+        printConsumption(io, r);
     }
 
     static void printConsumption(ConsoleIO io, ConsumptionReport r) {
-        TablePrinter t = new TablePrinter("No", "Product", "Type", "Qty", "Amount", "Consumption time");
-        for (Purchase p : r.getPurchases())
-            t.row(p.getPurchaseId(), p.getProductName(), p.getProductType(), p.getQuantity(),
-                    ConsoleIO.money(p.getAmount()), p.getConsumptionTime().format(TIME));
-        t.print(io);
-        if (r.getPurchases().isEmpty()) return;
-        io.println("Total: " + ConsoleIO.money(r.getTotalAmount()) + " for " + r.getTotalQuantity() + " item(s)");
-        for (Map.Entry<String, BigDecimal> e : r.getAmountByType().entrySet())
-            io.println("  " + e.getKey() + ": " + ConsoleIO.money(e.getValue()));
+        printProducts(io, r.getProducts());
+        if (!r.getProducts().isEmpty()) {
+            StringBuilder sb = new StringBuilder("By type:");
+            for (Map.Entry<String, Integer> e : r.getProductsByType().entrySet()) sb.append(' ').append(e.getKey()).append('=').append(e.getValue());
+            io.println(sb.toString());
+        }
+        io.println("Latest consumption time       : " + (r.getConsumptionTime() == null ? "-" : r.getConsumptionTime().format(TIME)));
+        io.println("Accumulated consumption amount: " + ConsoleIO.money(r.getConsumptionAmount()));
+    }
+
+    static LocalDateTime parseTime(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        try {
+            return LocalDateTime.parse(text.trim(), TIME);
+        } catch (DateTimeParseException e) {
+            throw new ValidationException("Time must look like 2026-11-20 14:30.");
+        }
     }
 
     private void searchProducts() {
@@ -174,14 +193,14 @@ public class AdminMenu extends RoleMenu {
         BigDecimal[] sum = PerformanceService.totals(rows);
         io.println("Team sales: " + ConsoleIO.money(sum[0]) + "   Planned profit: " + ConsoleIO.money(sum[1])
                 + "   Achieved profit: " + ConsoleIO.money(sum[2]));
-        io.println("Ranking: sales, then plan completion rate.");
+        io.println("Sales = accumulated consumption of the employee's customers. Ranking: sales, then plan completion rate.");
     }
 
     private void lockScreen() {
         auth.lock(session);
         for (int tries = 1; tries <= MAX_UNLOCK_TRIES; tries++) {
             io.title("SYSTEM LOCKED");
-            io.println("Locked by " + session.getUsername() + ". Enter the password to unlock.");
+            io.println("Locked by " + session.getName() + ". Enter the password to unlock.");
             if (auth.unlock(session, io.password("Password"))) {
                 io.ok("Unlocked.");
                 return;
@@ -192,11 +211,11 @@ public class AdminMenu extends RoleMenu {
         forcedLogout = true;
     }
 
-    /** Lets the admin pick the responsible employee; empty keeps the current one, 0 = none. */
-    private Integer chooseContact(Integer current) {
+    /** Lets the admin pick the employee in charge; empty keeps the current one, 0 = none. */
+    private Integer chooseOwner(Integer current) {
         io.println("Employees: ");
         for (Employee e : employees) io.println("  " + e.getEmployeeId() + " - " + e.getName() + " (" + e.getDepartment() + ")");
-        Integer v = io.optionalNumber("Contact employee ID (0 = none, empty = " + (current == null ? "none" : "#" + current) + ")");
+        Integer v = io.optionalNumber("Employee in charge ID (0 = none, empty = " + (current == null ? "none" : "#" + current) + ")");
         if (v == null) return current;
         return v == 0 ? null : v;
     }
