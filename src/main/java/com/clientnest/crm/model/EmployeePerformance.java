@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * Performance figures of one employee, calculated from task plans and from the purchases of the
+ * Performance figures of one employee, calculated from work plans and from the accumulated consumption of the
  * customers the employee looks after.
  */
 public class EmployeePerformance {

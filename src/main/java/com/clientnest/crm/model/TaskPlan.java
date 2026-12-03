@@ -3,31 +3,31 @@ package com.clientnest.crm.model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** A work (task) plan assigned to an employee (contactId). */
+/**
+ * Work (task) plan, as defined by the instructor's data structure:
+ * planId, employeeId, customerName, plannedProfit, plannedTime, completedAsPlanned, implementation.
+ */
 public class TaskPlan {
     private int planId;
-    private int contactId;
-    private Integer customerId;
+    private int employeeId;
     private String customerName;
     private BigDecimal plannedProfit;
     private LocalDate plannedTime;
-    private boolean completedOnPlan;
-    private PlanStatus status = PlanStatus.NOT_STARTED;
+    private boolean completedAsPlanned;
+    private PlanStatus implementation = PlanStatus.NOT_STARTED;
 
     public int getPlanId() { return planId; }
     public void setPlanId(int planId) { this.planId = planId; }
-    public int getContactId() { return contactId; }
-    public void setContactId(int contactId) { this.contactId = contactId; }
-    public Integer getCustomerId() { return customerId; }
-    public void setCustomerId(Integer customerId) { this.customerId = customerId; }
+    public int getEmployeeId() { return employeeId; }
+    public void setEmployeeId(int employeeId) { this.employeeId = employeeId; }
     public String getCustomerName() { return customerName; }
     public void setCustomerName(String customerName) { this.customerName = customerName; }
     public BigDecimal getPlannedProfit() { return plannedProfit; }
     public void setPlannedProfit(BigDecimal plannedProfit) { this.plannedProfit = plannedProfit; }
     public LocalDate getPlannedTime() { return plannedTime; }
     public void setPlannedTime(LocalDate plannedTime) { this.plannedTime = plannedTime; }
-    public boolean isCompletedOnPlan() { return completedOnPlan; }
-    public void setCompletedOnPlan(boolean completedOnPlan) { this.completedOnPlan = completedOnPlan; }
-    public PlanStatus getStatus() { return status; }
-    public void setStatus(PlanStatus status) { this.status = status; }
+    public boolean isCompletedAsPlanned() { return completedAsPlanned; }
+    public void setCompletedAsPlanned(boolean completedAsPlanned) { this.completedAsPlanned = completedAsPlanned; }
+    public PlanStatus getImplementation() { return implementation; }
+    public void setImplementation(PlanStatus implementation) { this.implementation = implementation; }
 }

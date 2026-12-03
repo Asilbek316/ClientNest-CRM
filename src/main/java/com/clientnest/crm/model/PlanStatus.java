@@ -1,6 +1,6 @@
 package com.clientnest.crm.model;
 
-/** Implementation status of a task plan. */
+/** Implementation status (实施情况) of a work plan. */
 public enum PlanStatus {
     NOT_STARTED("Not started"), IN_PROGRESS("In progress"), DONE("Done");
 
