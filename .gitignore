@@ -1,0 +1,10 @@
+bin/
+test-bin/
+dist/
+build/
+*.class
+sources.txt
+tests.txt
+check-env.*
+sinov-log.txt
+sinov.done
