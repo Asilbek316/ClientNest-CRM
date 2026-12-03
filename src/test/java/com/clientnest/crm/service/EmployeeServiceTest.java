@@ -14,40 +14,39 @@ import org.junit.Test;
 public class EmployeeServiceTest {
     private InMemoryStore store;
     private EmployeeService service;
-    private Session liwei;
+    private Session me;
 
     @Before public void setUp() {
         store = InMemoryStore.sample();
         service = new EmployeeService(store.employeeDao, store.taskPlanDao);
-        liwei = store.login("liwei", "liwei123");
+        me = store.liWei();
     }
 
     @Test public void profileAndPlans() {
-        assertEquals("Li Wei", service.myProfile(liwei).getName());
-        assertEquals(1, service.myPlans(liwei).size());
+        assertEquals(Integer.valueOf(10), service.myProfile(me).getTaskPlanId());
+        assertEquals(1, service.myPlans(me).size());
     }
 
-    @Test public void doneBeforePlannedTimeIsOnPlan() {
-        TaskPlan p = service.updatePlanProgress(liwei, 10, PlanStatus.DONE, LocalDate.of(2026, 12, 20));
-        assertTrue(p.isCompletedOnPlan());
-        assertEquals(PlanStatus.DONE, store.plans.get(10).getStatus());
+    @Test public void doneBeforePlannedTimeIsCompletedAsPlanned() {
+        TaskPlan p = service.updatePlanProgress(me, 10, PlanStatus.DONE, LocalDate.of(2026, 12, 20));
+        assertTrue(p.isCompletedAsPlanned());
+        assertTrue(store.plans.get(10).isCompletedAsPlanned());
     }
 
-    @Test public void doneAfterPlannedTimeIsLate() {
-        assertFalse(service.updatePlanProgress(liwei, 10, PlanStatus.DONE, LocalDate.of(2026, 12, 21)).isCompletedOnPlan());
+    @Test public void doneAfterPlannedTimeIsNotCompletedAsPlanned() {
+        assertFalse(service.updatePlanProgress(me, 10, PlanStatus.DONE, LocalDate.of(2026, 12, 21)).isCompletedAsPlanned());
     }
 
     @Test public void cannotUpdateSomeoneElsesPlan() {
-        store.plans.get(10).setContactId(2);
-        assertEquals("Plan #10 is not in your work plan.", message(() -> service.updatePlanProgress(liwei, 10, PlanStatus.DONE, LocalDate.now())));
+        store.plans.get(10).setEmployeeId(2);
+        assertEquals("Plan #10 is not in your work plan.", message(() -> service.updatePlanProgress(me, 10, PlanStatus.DONE, LocalDate.now())));
     }
 
     @Test public void sameStatusIsRejected() {
-        assertEquals("Plan #10 is already In progress.",
-                message(() -> service.updatePlanProgress(liwei, 10, PlanStatus.IN_PROGRESS, LocalDate.now())));
+        assertEquals("Plan #10 is already In progress.", message(() -> service.updatePlanProgress(me, 10, PlanStatus.IN_PROGRESS, LocalDate.now())));
     }
 
     @Test(expected = AccessDeniedException.class) public void customerHasNoWorkPlan() {
-        service.myPlans(store.login("zhangmin", "zhang123"));
+        service.myPlans(store.zhang());
     }
 }

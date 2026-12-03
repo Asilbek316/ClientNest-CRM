@@ -35,7 +35,7 @@ public class PerformanceServiceTest {
     }
 
     @Test public void rankedBySalesThenCompletion() {
-        List<EmployeePerformance> r = service.report(store.login("admin", "admin123"));
+        List<EmployeePerformance> r = service.report(store.admin());
         assertEquals("Aziza", r.get(0).getEmployeeName());
         assertEquals("Chen", r.get(1).getEmployeeName());   // same sales as Li Wei, 100% > 67% completion
         assertEquals("Li Wei", r.get(2).getEmployeeName());
@@ -60,10 +60,10 @@ public class PerformanceServiceTest {
     }
 
     @Test public void employeeSeesOwnRank() {
-        assertEquals(3, service.myPerformance(store.login("liwei", "liwei123")).getRank());
+        assertEquals(3, service.myPerformance(store.liWei()).getRank());
     }
 
     @Test(expected = AccessDeniedException.class) public void employeeCannotSeeWholeReport() {
-        service.report(store.login("liwei", "liwei123"));
+        service.report(store.liWei());
     }
 }

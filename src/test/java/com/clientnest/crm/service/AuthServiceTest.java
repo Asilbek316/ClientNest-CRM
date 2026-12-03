@@ -12,63 +12,8 @@ import org.junit.Test;
 
 public class AuthServiceTest {
     private InMemoryStore store;
-    private AuthService auth;
 
-    @Before public void setUp() {
-        store = InMemoryStore.sample();
-        auth = new AuthService(store.accountDao);
-    }
-
-    @Test public void loginReturnsRole() {
-        assertEquals(Role.ADMIN, auth.login("admin", "admin123").getRole());
-        assertEquals(Role.EMPLOYEE, auth.login("liwei", "liwei123").getRole());
-        assertEquals(Role.CUSTOMER, auth.login("zhangmin", "zhang123").getRole());
-    }
-
-    @Test public void wrongPasswordAndUnknownUserGiveSameMessage() {
-        String a = message(() -> auth.login("admin", "nope1234"));
-        String b = message(() -> auth.login("ghost", "nope1234"));
-        assertEquals("Wrong username or password.", a);
-        assertEquals(a, b);
-    }
-
-    @Test public void lockBlocksEveryFunctionUntilUnlocked() {
-        Session s = auth.login("admin", "admin123");
-        auth.lock(s);
-        assertTrue(s.isLocked());
-        try {
-            s.require(Role.ADMIN);
-            fail("locked session must be refused");
-        } catch (AccessDeniedException expected) {
-            // ok
-        }
-        assertFalse(auth.unlock(s, "wrong1"));
-        assertTrue(s.isLocked());
-        assertTrue(auth.unlock(s, "admin123"));
-        s.require(Role.ADMIN);
-    }
-
-    @Test(expected = AccessDeniedException.class) public void onlyAdminCanLock() {
-        auth.lock(auth.login("liwei", "liwei123"));
-    }
-
-    @Test public void customerChangesPassword() {
-        Session s = auth.login("zhangmin", "zhang123");
-        auth.changePassword(s, "zhang123", "newpass9", "newpass9");
-        assertTrue(PasswordHasher.verify("newpass9", store.accounts.get("zhangmin").getPasswordHash()));
-        auth.login("zhangmin", "newpass9");
-    }
-
-    @Test public void changePasswordChecksOldAndConfirmation() {
-        Session s = auth.login("zhangmin", "zhang123");
-        assertEquals("Current password is wrong.", message(() -> auth.changePassword(s, "bad", "newpass9", "newpass9")));
-        assertEquals("The two new passwords do not match.", message(() -> auth.changePassword(s, "zhang123", "newpass9", "newpass8")));
-        assertEquals("Password must contain a letter and a digit.", message(() -> auth.changePassword(s, "zhang123", "abcdefgh", "abcdefgh")));
-    }
-
-    @Test(expected = AccessDeniedException.class) public void adminCannotUseCustomerPasswordFunction() {
-        auth.changePassword(auth.login("admin", "admin123"), "admin123", "admin999", "admin999");
-    }
+    @Before public void setUp() { store = InMemoryStore.sample(); }
 
     static String message(Runnable r) {
         try {
@@ -78,5 +23,56 @@ public class AuthServiceTest {
         }
         fail("expected an exception");
         return null;
+    }
+
+    @Test public void eachRoleLogsIn() {
+        assertEquals(Role.ADMIN, store.admin().getRole());
+        Session e = store.liWei();
+        assertEquals(Role.EMPLOYEE, e.getRole());
+        assertEquals(1, e.employeeId());
+        assertEquals("Li Wei", e.getName());
+        assertEquals(1, store.zhang().customerId());
+    }
+
+    @Test public void wrongPasswordUnknownIdAndWrongRoleGiveSameMessage() {
+        assertEquals("Wrong ID or password.", message(() -> store.login(Role.ADMIN, "admin", "nope123")));
+        assertEquals("Wrong ID or password.", message(() -> store.login(Role.EMPLOYEE, "99", "liwei123")));
+        assertEquals("Wrong ID or password.", message(() -> store.login(Role.EMPLOYEE, "abc", "liwei123")));
+        // customer #1 exists, but the employee password of employee #1 is not the customer's password
+        assertEquals("Wrong ID or password.", message(() -> store.login(Role.CUSTOMER, "1", "liwei123")));
+        assertEquals("Enter ID and password.", message(() -> store.login(Role.CUSTOMER, " ", "x")));
+    }
+
+    @Test public void lockBlocksEveryFunctionUntilUnlocked() {
+        Session admin = store.admin();
+        AuthService auth = store.auth();
+        auth.lock(admin);
+        assertTrue(admin.isLocked());
+        CustomerService cs = new CustomerService(store.customerDao, store.employeeDao, store.productDao, store.feedbackDao);
+        assertTrue(message(() -> cs.searchCustomers(admin, "")).contains("locked"));
+        assertFalse(auth.unlock(admin, "wrong"));
+        assertTrue(auth.unlock(admin, "admin123"));
+        assertEquals(1, cs.searchCustomers(admin, "").size());
+    }
+
+    @Test(expected = AccessDeniedException.class) public void onlyAdminCanLock() {
+        store.auth().lock(store.liWei());
+    }
+
+    @Test public void customerChangesPassword() {
+        store.auth().changePassword(store.zhang(), "zhang123", "newpass9", "newpass9");
+        assertTrue(PasswordHasher.verify("newpass9", store.customers.get(1).getPasswordHash()));
+        assertEquals(1, store.login(Role.CUSTOMER, "1", "newpass9").customerId());
+    }
+
+    @Test public void changePasswordChecksOldAndConfirmation() {
+        Session me = store.zhang();
+        assertEquals("Current password is wrong.", message(() -> store.auth().changePassword(me, "bad", "newpass9", "newpass9")));
+        assertEquals("The two new passwords do not match.", message(() -> store.auth().changePassword(me, "zhang123", "newpass9", "newpass8")));
+        assertEquals("New password must differ from the current one.", message(() -> store.auth().changePassword(me, "zhang123", "zhang123", "zhang123")));
+    }
+
+    @Test(expected = AccessDeniedException.class) public void employeeCannotUseCustomerPasswordFunction() {
+        store.auth().changePassword(store.liWei(), "liwei123", "newpass9", "newpass9");
     }
 }
