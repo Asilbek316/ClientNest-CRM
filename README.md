@@ -10,12 +10,21 @@ OOP Comprehensive Practical Training project (Java 8, JDBC, MySQL, console menus
 4. Windows: `run.bat` (builds on first run). Linux/macOS: `./build.sh && ./run.sh`.
 5. Tests: `test.bat` or `./test.sh` (system tests rebuild the `clientnest_crm` database).
 
-## Accounts (seed data)
-| Role | Username / password |
-|---|---|
-| Administrator | admin / admin123 |
-| Employee | liwei / liwei123, aziza / aziza123, chenjie / chenjie123, bobur / bobur123 |
-| Customer | zhangmin / zhang123, dilnoza / dilnoza123, wangfang / wang123, jasur / jasur123, liuyang / liu123, malika / malika123 |
+## Login (seed data)
+On the login screen choose the role (1 Administrator, 2 Employee, 3 Customer), then enter the ID and password.
+
+| Role | ID / username | Password |
+|---|---|---|
+| Administrator | admin (set in `db.properties`) | admin123 |
+| Employee | 1 / 2 / 3 / 4 | liwei123 / aziza123 / chenjie123 / bobur123 |
+| Customer | 1 / 2 / 3 / 4 / 5 / 6 | zhang123 / dilnoza123 / wang123 / jasur123 / liu123 / malika123 |
+
+## Data structures (as given by the instructor)
+- **Customer:** customerId, name, contact, address, credit, productIds (comma separated), consumptionTime (latest), employee in charge, passwordHash, consumptionAmount (accumulated)
+- **Employee:** employeeId, name, department, productId, taskPlanId, salary, employeeType, passwordHash
+- **Product:** productId, productName, productionDate, productType, price
+- **TaskPlan:** planId, employeeId, customerName, plannedProfit, plannedTime, completedAsPlanned, implementation
+- **Feedback:** feedbackId, submitter, feedbackTime, content, productId, status
 
 ## Functions
 - **Administrator:** add / modify / delete customers, query customer information, query products purchased by a customer, search products, employee performance report, lock screen.
@@ -25,7 +34,7 @@ OOP Comprehensive Practical Training project (Java 8, JDBC, MySQL, console menus
 ## Folders
 - `src/main/java` — application (packages `model`, `dao`, `dao.jdbc`, `service`, `util`, `ui`)
 - `src/test/java` — JUnit 4 unit tests and system tests
-- `sql/` — `create_user.sql` (database user), `schema.sql` (tables and constraints), `seed.sql` (test data)
+- `sql/` — `create_user.sql` (database user), `schema.sql` (5 tables and constraints), `seed.sql` (test data)
 - `lib/` — JDBC driver (MariaDB Connector/J, works with MySQL) and JUnit. To use MySQL Connector/J, copy `mysql-connector-j.jar` here.
 - `docs/` — project report (Word) and diagram sources/images
 - Eclipse: File → Import → Existing Projects into Workspace (`.project` / `.classpath` included). Main class: `com.clientnest.crm.Main`.
