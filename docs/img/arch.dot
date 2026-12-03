@@ -1,0 +1,11 @@
+digraph A {
+  rankdir=TB; fontname="Arial"; node[shape=box,style="rounded,filled",fontname="Arial",fontsize=11,width=5.2]; edge[color="#555555"];
+  ui[fillcolor="#dbe7f5",label="Presentation layer (com.clientnest.crm.ui)\nMain (login screen) · RoleMenu → AdminMenu / EmployeeMenu / CustomerMenu\nConsoleIO (input checks) · TablePrinter"];
+  sv[fillcolor="#e2f0d9",label="Service layer (com.clientnest.crm.service)\nAuthService · CustomerService · ProductService · EmployeeService · PerformanceService\nSession (role check) · Validator · ValidationException · AccessDeniedException"];
+  dao[fillcolor="#fff2cc",label="DAO layer (com.clientnest.crm.dao + dao.jdbc)\nDAO interfaces · Jdbc*Dao implementations (PreparedStatement)\nConnectionFactory (db.properties) · DataAccessException"];
+  db[shape=cylinder,fillcolor="#fde9d9",width=3.5,label="MySQL database clientnest_crm\nproduct · employee · customer · purchase\nfeedback · task_plan · user_account"];
+  model[fillcolor="#eeeeee",width=2.2,label="Model\n(com.clientnest.crm.model)\nentities, enums"];
+  ui->sv[label=" calls with Session"]; sv->dao[label=" uses interfaces"]; dao->db[label=" JDBC / SQL"];
+  {rank=same; sv; model}
+  ui->model[style=dashed,arrowhead=open]; sv->model[style=dashed,arrowhead=open]; dao->model[style=dashed,arrowhead=open];
+}

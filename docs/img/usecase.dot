@@ -1,0 +1,18 @@
+digraph UC {
+  rankdir=LR; fontname="Arial"; node[fontname="Arial",fontsize=11]; edge[arrowhead=none,color="#555555"];
+  Admin[shape=box,style="rounded,filled",fillcolor="#dbe7f5",label="Administrator"];
+  Emp[shape=box,style="rounded,filled",fillcolor="#e2f0d9",label="Employee"];
+  Cus[shape=box,style="rounded,filled",fillcolor="#fde9d9",label="Customer"];
+  subgraph cluster_sys { label="ClientNest CRM"; style=rounded; color="#888888"; fontname="Arial";
+    node[shape=ellipse,style=filled,fillcolor="#ffffff"];
+    login[label="Log in / log out"];
+    add[label="Add customer"]; mod[label="Modify customer"]; del[label="Delete customer"];
+    qc[label="Query customer information"]; qp[label="Query purchased products"]; sp[label="Search products"];
+    perf[label="Employee performance report"]; lock[label="Lock / unlock screen"];
+    ep[label="View basic information"]; eperf[label="View own performance"]; plan[label="View work plan"]; upd[label="Update plan progress"];
+    cp[label="View basic information "]; cons[label="View consumption information"]; fb[label="Submit service feedback"]; pw[label="Change password"];
+  }
+  Admin->login; Admin->add; Admin->mod; Admin->del; Admin->qc; Admin->qp; Admin->sp; Admin->perf; Admin->lock;
+  Emp->login; Emp->ep; Emp->eperf; Emp->plan; Emp->upd;
+  Cus->login; Cus->cp; Cus->cons; Cus->fb; Cus->pw;
+}
