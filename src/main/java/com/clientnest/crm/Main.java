@@ -2,13 +2,11 @@ package com.clientnest.crm;
 
 import com.clientnest.crm.dao.ConnectionFactory;
 import com.clientnest.crm.dao.DataAccessException;
-import com.clientnest.crm.dao.jdbc.JdbcAccountDao;
 import com.clientnest.crm.dao.jdbc.JdbcCustomerDao;
 import com.clientnest.crm.dao.jdbc.JdbcEmployeeDao;
 import com.clientnest.crm.dao.jdbc.JdbcFeedbackDao;
 import com.clientnest.crm.dao.jdbc.JdbcPerformanceDao;
 import com.clientnest.crm.dao.jdbc.JdbcProductDao;
-import com.clientnest.crm.dao.jdbc.JdbcPurchaseDao;
 import com.clientnest.crm.dao.jdbc.JdbcTaskPlanDao;
 import com.clientnest.crm.service.AuthService;
 import com.clientnest.crm.service.CustomerService;
@@ -17,6 +15,7 @@ import com.clientnest.crm.service.PerformanceService;
 import com.clientnest.crm.service.ProductService;
 import com.clientnest.crm.service.Session;
 import com.clientnest.crm.service.ValidationException;
+import com.clientnest.crm.model.Role;
 import com.clientnest.crm.ui.AdminMenu;
 import com.clientnest.crm.ui.ConsoleIO;
 import com.clientnest.crm.ui.CustomerMenu;
@@ -35,12 +34,11 @@ public class Main {
 
     public Main(ConsoleIO io, ConnectionFactory db) {
         this.io = io;
-        JdbcAccountDao accountDao = new JdbcAccountDao(db);
         JdbcProductDao productDao = new JdbcProductDao(db);
+        JdbcCustomerDao customerDao = new JdbcCustomerDao(db);
         this.employeeDao = new JdbcEmployeeDao(db);
-        this.auth = new AuthService(accountDao);
-        this.customers = new CustomerService(new JdbcCustomerDao(db), employeeDao, new JdbcPurchaseDao(db),
-                new JdbcFeedbackDao(db), productDao, accountDao);
+        this.auth = new AuthService(employeeDao, customerDao, db.getAdminUsername(), db.getAdminPasswordHash());
+        this.customers = new CustomerService(customerDao, employeeDao, productDao, new JdbcFeedbackDao(db));
         this.products = new ProductService(productDao);
         this.employees = new EmployeeService(employeeDao, new JdbcTaskPlanDao(db));
         this.performance = new PerformanceService(new JdbcPerformanceDao(db));
@@ -64,20 +62,25 @@ public class Main {
         }
     }
 
-    /** Login screen; loops until the user chooses to exit. */
+    /** Login screen: choose the role, then enter ID (administrator: username) and password. Loops until exit. */
     public void run() {
         while (true) {
             io.title("ClientNest CRM - Customer Management System");
-            io.println("Log in (leave the username empty to exit).");
-            String username = io.line("Username");
-            if (username.isEmpty()) {
+            io.println("  1. Administrator");
+            io.println("  2. Employee");
+            io.println("  3. Customer");
+            io.println("  0. Exit");
+            int choice = io.number("Log in as", 0, 3);
+            if (choice == 0) {
                 io.println("Goodbye.");
                 return;
             }
+            Role role = choice == 1 ? Role.ADMIN : choice == 2 ? Role.EMPLOYEE : Role.CUSTOMER;
+            String id = io.line(role == Role.ADMIN ? "Username" : role == Role.EMPLOYEE ? "Employee ID" : "Customer ID");
             String password = io.password("Password");
             Session session;
             try {
-                session = auth.login(username, password);
+                session = auth.login(role, id, password);
             } catch (ValidationException e) {
                 io.error(e.getMessage());
                 continue;
@@ -85,7 +88,7 @@ public class Main {
                 io.error("Database error: " + e.getMessage());
                 continue;
             }
-            io.ok("Welcome, " + session.getUsername() + " (" + session.getRole() + ").");
+            io.ok("Welcome, " + session.getName() + " (" + session.getRole() + ").");
             menuFor(session).run();
         }
     }
