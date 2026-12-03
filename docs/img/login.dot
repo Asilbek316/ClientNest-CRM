@@ -1,15 +1,16 @@
 digraph L {
   rankdir=TB; node[fontname="Arial",fontsize=10,shape=box,style="rounded,filled",fillcolor="#ffffff"]; edge[fontname="Arial",fontsize=9];
   s[label="Start",shape=oval,fillcolor="#dbe7f5"];
-  u[label="Enter username\n(empty = exit)",shape=parallelogram];
+  u[label="Choose role\n1 Admin / 2 Employee / 3 Customer\n(0 = exit)",shape=parallelogram];
+  i[label="Enter ID (admin: username)",shape=parallelogram];
   ex[label="Exit program",shape=oval,fillcolor="#dbe7f5"];
   p[label="Enter password (hidden)",shape=parallelogram];
-  q[label="AccountDao.findByUsername()"];
-  v[label="Account found and\nPBKDF2 hash matches?",shape=diamond,fillcolor="#fff2cc"];
-  err[label="Show \"Wrong username\nor password\""];
-  r[label="Role?",shape=diamond,fillcolor="#fff2cc"];
+  q[label="Admin: db.properties\nEmployee: EmployeeDao.findById()\nCustomer: CustomerDao.findById()"];
+  v[label="Record found and\nPBKDF2 hash matches?",shape=diamond,fillcolor="#fff2cc"];
+  err[label="Show \"Wrong ID\nor password\""];
+  r[label="Chosen role?",shape=diamond,fillcolor="#fff2cc"];
   a[label="Administrator menu",fillcolor="#dbe7f5"]; e[label="Employee menu",fillcolor="#e2f0d9"]; c[label="Customer menu",fillcolor="#fde9d9"];
   lo[label="Log out (0)"];
-  s->u; u->ex[label="empty"]; u->p; p->q; q->v; v->err[label="no"]; err->u; v->r[label="yes"];
+  s->u; u->ex[label="0"]; u->i; i->p; p->q; q->v; v->err[label="no"]; err->u; v->r[label="yes"];
   r->a[label="ADMIN"]; r->e[label="EMPLOYEE"]; r->c[label="CUSTOMER"]; a->lo; e->lo; c->lo; lo->u;
 }
