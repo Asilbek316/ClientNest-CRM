@@ -5,18 +5,22 @@ import com.clientnest.crm.dao.PerformanceDao;
 import com.clientnest.crm.model.EmployeePerformance;
 import java.util.List;
 
-/** Aggregates performance per employee with one SQL query (sub-queries avoid double counting). */
+/**
+ * Aggregates performance per employee with one SQL query: the employee's customers and their accumulated
+ * consumption amount, and the employee's work plans (done, completed as planned, profit).
+ */
 public class JdbcPerformanceDao extends JdbcSupport implements PerformanceDao {
     private static final String SQL =
             "SELECT e.employee_id, e.name, e.department, "
-            + " (SELECT COUNT(*) FROM customer c WHERE c.contact_id = e.employee_id) AS customer_count, "
-            + " (SELECT COALESCE(SUM(pu.amount), 0) FROM purchase pu JOIN customer c ON c.customer_id = pu.customer_id "
-            + "   WHERE c.contact_id = e.employee_id) AS sales_amount, "
-            + " (SELECT COUNT(*) FROM task_plan t WHERE t.contact_id = e.employee_id) AS plan_count, "
-            + " (SELECT COUNT(*) FROM task_plan t WHERE t.contact_id = e.employee_id AND t.status = 'DONE') AS plans_done, "
-            + " (SELECT COUNT(*) FROM task_plan t WHERE t.contact_id = e.employee_id AND t.status = 'DONE' AND t.completed_on_plan = 1) AS plans_on_plan, "
-            + " (SELECT COALESCE(SUM(t.planned_profit), 0) FROM task_plan t WHERE t.contact_id = e.employee_id) AS planned_profit, "
-            + " (SELECT COALESCE(SUM(t.planned_profit), 0) FROM task_plan t WHERE t.contact_id = e.employee_id AND t.status = 'DONE') AS achieved_profit "
+            + " (SELECT COUNT(*) FROM customer c WHERE c.owner_employee_id = e.employee_id) AS customer_count, "
+            + " (SELECT COALESCE(SUM(c.consumption_amount), 0) FROM customer c WHERE c.owner_employee_id = e.employee_id) AS sales_amount, "
+            + " (SELECT COUNT(*) FROM task_plan t WHERE t.employee_id = e.employee_id) AS plan_count, "
+            + " (SELECT COUNT(*) FROM task_plan t WHERE t.employee_id = e.employee_id AND t.implementation = 'DONE') AS plans_done, "
+            + " (SELECT COUNT(*) FROM task_plan t WHERE t.employee_id = e.employee_id AND t.implementation = 'DONE' "
+            + "    AND t.completed_as_planned = 1) AS plans_on_plan, "
+            + " (SELECT COALESCE(SUM(t.planned_profit), 0) FROM task_plan t WHERE t.employee_id = e.employee_id) AS planned_profit, "
+            + " (SELECT COALESCE(SUM(t.planned_profit), 0) FROM task_plan t WHERE t.employee_id = e.employee_id "
+            + "    AND t.implementation = 'DONE') AS achieved_profit "
             + "FROM employee e ORDER BY e.employee_id";
 
     public JdbcPerformanceDao(ConnectionFactory factory) { super(factory); }

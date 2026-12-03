@@ -10,8 +10,8 @@ import java.util.List;
 
 public class JdbcEmployeeDao extends JdbcSupport implements EmployeeDao {
     private static final String SELECT =
-            "SELECT e.employee_id, e.name, e.department, e.product_id, p.product_name, e.salary, e.employee_type "
-            + "FROM employee e LEFT JOIN product p ON p.product_id = e.product_id ";
+            "SELECT e.employee_id, e.name, e.department, e.product_id, p.product_name, e.task_plan_id, e.salary, "
+            + "e.employee_type, e.password_hash FROM employee e LEFT JOIN product p ON p.product_id = e.product_id ";
 
     public JdbcEmployeeDao(ConnectionFactory factory) { super(factory); }
 
@@ -32,8 +32,10 @@ public class JdbcEmployeeDao extends JdbcSupport implements EmployeeDao {
         e.setDepartment(rs.getString("department"));
         e.setProductId(nullableInt(rs, "product_id"));
         e.setProductName(rs.getString("product_name"));
+        e.setTaskPlanId(nullableInt(rs, "task_plan_id"));
         e.setSalary(rs.getBigDecimal("salary"));
         e.setEmployeeType(EmployeeType.valueOf(rs.getString("employee_type")));
+        e.setPasswordHash(rs.getString("password_hash"));
         return e;
     }
 }
