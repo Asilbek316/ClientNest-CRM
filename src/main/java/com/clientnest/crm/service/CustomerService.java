@@ -1,57 +1,48 @@
 package com.clientnest.crm.service;
 
-import com.clientnest.crm.dao.AccountDao;
 import com.clientnest.crm.dao.CustomerDao;
 import com.clientnest.crm.dao.EmployeeDao;
 import com.clientnest.crm.dao.FeedbackDao;
 import com.clientnest.crm.dao.ProductDao;
-import com.clientnest.crm.dao.PurchaseDao;
 import com.clientnest.crm.model.ConsumptionReport;
 import com.clientnest.crm.model.Customer;
 import com.clientnest.crm.model.Feedback;
 import com.clientnest.crm.model.FeedbackStatus;
-import com.clientnest.crm.model.Purchase;
+import com.clientnest.crm.model.Product;
 import com.clientnest.crm.model.Role;
-import com.clientnest.crm.model.UserAccount;
 import com.clientnest.crm.util.PasswordHasher;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 /**
  * Customer management (administrator) and the customer's own functions
- * (profile, consumption, feedback).
+ * (basic information, consumption information, feedback).
  */
 public class CustomerService {
     private final CustomerDao customerDao;
     private final EmployeeDao employeeDao;
-    private final PurchaseDao purchaseDao;
-    private final FeedbackDao feedbackDao;
     private final ProductDao productDao;
-    private final AccountDao accountDao;
+    private final FeedbackDao feedbackDao;
 
-    public CustomerService(CustomerDao customerDao, EmployeeDao employeeDao, PurchaseDao purchaseDao,
-                           FeedbackDao feedbackDao, ProductDao productDao, AccountDao accountDao) {
+    public CustomerService(CustomerDao customerDao, EmployeeDao employeeDao, ProductDao productDao, FeedbackDao feedbackDao) {
         this.customerDao = customerDao;
         this.employeeDao = employeeDao;
-        this.purchaseDao = purchaseDao;
-        this.feedbackDao = feedbackDao;
         this.productDao = productDao;
-        this.accountDao = accountDao;
+        this.feedbackDao = feedbackDao;
     }
 
     // ---------- administrator ----------
 
-    /** Adds a customer together with the customer's login account. Returns the new customer ID. */
-    public int addCustomer(Session session, Customer input, String username, String password) {
+    /** Adds a customer; the initial login password is stored as a hash. Returns the new customer ID. */
+    public int addCustomer(Session session, Customer input, String password) {
         session.require(Role.ADMIN);
         Customer c = validated(input, 0);
-        String user = Validator.username(username);
         Validator.password(password);
-        if (accountDao.findByUsername(user) != null) throw new ValidationException("Username '" + user + "' is already taken.");
-        return customerDao.insert(c, new UserAccount(user, PasswordHasher.hash(password), Role.CUSTOMER, null, null));
+        c.setPasswordHash(PasswordHasher.hash(password));
+        return customerDao.insert(c);
     }
 
     public void updateCustomer(Session session, Customer input) {
@@ -75,7 +66,7 @@ public class CustomerService {
         return c;
     }
 
-    /** Query basic customer information by ID, name, phone, e-mail or address. Empty keyword = all. */
+    /** Query basic customer information by ID, name, contact or address. Empty keyword = all. */
     public List<Customer> searchCustomers(Session session, String keyword) {
         session.require(Role.ADMIN);
         return keyword == null || keyword.trim().isEmpty() ? customerDao.findAll() : customerDao.search(keyword);
@@ -83,8 +74,7 @@ public class CustomerService {
 
     /** Query the products purchased by a customer. */
     public ConsumptionReport purchasedProducts(Session session, int customerId) {
-        getCustomer(session, customerId);
-        return report(purchaseDao.findByCustomer(customerId));
+        return report(getCustomer(session, customerId));
     }
 
     // ---------- customer ----------
@@ -96,7 +86,7 @@ public class CustomerService {
     }
 
     public ConsumptionReport myConsumption(Session session) {
-        return report(purchaseDao.findByCustomer(session.customerId()));
+        return report(myProfile(session));
     }
 
     /** Submits service feedback; productId may be null when it is about the service in general. */
@@ -106,8 +96,7 @@ public class CustomerService {
         if (productId != null && productDao.findById(productId) == null)
             throw new ValidationException("Product #" + productId + " does not exist.");
         Feedback f = new Feedback();
-        f.setCustomerId(me.getCustomerId());
-        f.setSubmitterName(me.getName());
+        f.setSubmitter(me.getName());
         f.setFeedbackTime(LocalDateTime.now().withNano(0));
         f.setContent(text);
         f.setProductId(productId);
@@ -120,27 +109,36 @@ public class CustomerService {
     private Customer validated(Customer in, int ownId) {
         Customer c = new Customer();
         c.setName(Validator.text(in.getName(), "Name", 2, 60));
-        c.setPhone(Validator.phone(in.getPhone()));
-        if (customerDao.phoneExists(c.getPhone(), ownId)) throw new ValidationException("Another customer already has phone " + c.getPhone() + ".");
-        c.setEmail(Validator.email(in.getEmail()));
+        c.setContact(Validator.contact(in.getContact()));
+        if (customerDao.contactExists(c.getContact(), ownId))
+            throw new ValidationException("Another customer already has contact " + c.getContact() + ".");
         c.setAddress(Validator.text(in.getAddress(), "Address", 1, 200));
-        c.setCreditRating(Validator.creditRating(String.valueOf(in.getCreditRating())));
-        if (in.getContactId() != null && employeeDao.findById(in.getContactId()) == null)
-            throw new ValidationException("Employee #" + in.getContactId() + " does not exist.");
-        c.setContactId(in.getContactId());
+        c.setCredit(Validator.credit(String.valueOf(in.getCredit())));
+        c.setProductIds(Validator.productIds(in.getProductIds()));
+        for (Integer id : c.productIdList())
+            if (productDao.findById(id) == null) throw new ValidationException("Product #" + id + " does not exist.");
+        if (in.getConsumptionTime() != null && in.getConsumptionTime().isAfter(LocalDateTime.now()))
+            throw new ValidationException("Consumption time cannot be in the future.");
+        c.setConsumptionTime(in.getConsumptionTime());
+        if (in.getOwnerEmployeeId() != null && employeeDao.findById(in.getOwnerEmployeeId()) == null)
+            throw new ValidationException("Employee #" + in.getOwnerEmployeeId() + " does not exist.");
+        c.setOwnerEmployeeId(in.getOwnerEmployeeId());
+        if (in.getConsumptionAmount() == null || in.getConsumptionAmount().signum() < 0)
+            throw new ValidationException("Consumption amount cannot be negative.");
+        c.setConsumptionAmount(in.getConsumptionAmount());
         return c;
     }
 
-    /** Builds totals with a TreeMap so product types are listed alphabetically. */
-    static ConsumptionReport report(List<Purchase> purchases) {
-        BigDecimal total = BigDecimal.ZERO;
-        int quantity = 0;
-        Map<String, BigDecimal> byType = new TreeMap<>();
-        for (Purchase p : purchases) {
-            total = total.add(p.getAmount());
-            quantity += p.getQuantity();
-            byType.merge(p.getProductType(), p.getAmount(), BigDecimal::add);
+    /** Looks up the products in productIds; counts them per product type with a TreeMap (sorted). */
+    ConsumptionReport report(Customer c) {
+        List<Product> products = new ArrayList<>();
+        Map<String, Integer> byType = new TreeMap<>();
+        for (Integer id : c.productIdList()) {
+            Product p = productDao.findById(id);
+            if (p == null) continue;
+            products.add(p);
+            byType.merge(p.getProductType(), 1, Integer::sum);
         }
-        return new ConsumptionReport(purchases, total, quantity, byType);
+        return new ConsumptionReport(c, products, byType);
     }
 }
