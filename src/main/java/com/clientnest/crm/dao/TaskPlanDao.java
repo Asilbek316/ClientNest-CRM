@@ -7,5 +7,5 @@ import java.util.List;
 public interface TaskPlanDao {
     List<TaskPlan> findByEmployee(int employeeId);
     TaskPlan findById(int planId);
-    boolean updateProgress(int planId, PlanStatus status, boolean completedOnPlan);
+    boolean updateProgress(int planId, PlanStatus implementation, boolean completedAsPlanned);
 }

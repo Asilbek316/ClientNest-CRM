@@ -9,18 +9,23 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Opens JDBC connections using db.properties (url, user, password).
+ * Opens JDBC connections using db.properties (url, user, password) and keeps the administrator
+ * login (admin.username, admin.passwordHash) from the same file.
  * The file is read from the working directory, or from the path in the system property "db.config".
  */
 public class ConnectionFactory {
     private final String url;
     private final String user;
     private final String password;
+    private final String adminUsername;
+    private final String adminPasswordHash;
 
-    public ConnectionFactory(String url, String user, String password) {
+    public ConnectionFactory(String url, String user, String password, String adminUsername, String adminPasswordHash) {
         this.url = url;
         this.user = user;
         this.password = password;
+        this.adminUsername = adminUsername;
+        this.adminPasswordHash = adminPasswordHash;
     }
 
     public static ConnectionFactory fromProperties() {
@@ -31,7 +36,8 @@ public class ConnectionFactory {
         } catch (IOException e) {
             throw new DataAccessException("Cannot read database settings file: " + path, e);
         }
-        return new ConnectionFactory(p.getProperty("url"), p.getProperty("user"), p.getProperty("password", ""));
+        return new ConnectionFactory(p.getProperty("url"), p.getProperty("user"), p.getProperty("password", ""),
+                p.getProperty("admin.username", "admin"), p.getProperty("admin.passwordHash", ""));
     }
 
     public Connection getConnection() {
@@ -43,4 +49,6 @@ public class ConnectionFactory {
     }
 
     public String getUrl() { return url; }
+    public String getAdminUsername() { return adminUsername; }
+    public String getAdminPasswordHash() { return adminPasswordHash; }
 }
