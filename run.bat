@@ -1,7 +1,6 @@
 @echo off
-rem Starts ClientNest CRM. Edit db.properties first (MySQL user and password).
+rem Starts ClientNest CRM in a window with the MySQL database from db.properties.
+rem If MySQL does not answer, the window opens with demo data instead.
 cd /d "%~dp0"
-chcp 65001 >nul
-if not exist dist\clientnest-crm.jar call build.bat
-java -Ddb.config=db.properties -jar dist\clientnest-crm.jar
-pause
+if not exist dist\clientnest-crm.jar call build.bat || goto :eof
+start "ClientNest CRM" javaw -Ddb.config=db.properties -jar dist\clientnest-crm.jar

@@ -2,12 +2,7 @@ package com.clientnest.crm;
 
 import com.clientnest.crm.dao.ConnectionFactory;
 import com.clientnest.crm.dao.DataAccessException;
-import com.clientnest.crm.dao.jdbc.JdbcCustomerDao;
-import com.clientnest.crm.dao.jdbc.JdbcEmployeeDao;
-import com.clientnest.crm.dao.jdbc.JdbcFeedbackDao;
-import com.clientnest.crm.dao.jdbc.JdbcPerformanceDao;
-import com.clientnest.crm.dao.jdbc.JdbcProductDao;
-import com.clientnest.crm.dao.jdbc.JdbcTaskPlanDao;
+import com.clientnest.crm.dao.EmployeeDao;
 import com.clientnest.crm.service.AuthService;
 import com.clientnest.crm.service.CustomerService;
 import com.clientnest.crm.service.EmployeeService;
@@ -22,7 +17,10 @@ import com.clientnest.crm.ui.CustomerMenu;
 import com.clientnest.crm.ui.EmployeeMenu;
 import com.clientnest.crm.ui.RoleMenu;
 
-/** Entry point: builds the layers (DAO -> service -> UI), shows the login screen and the role menu. */
+/**
+ * Entry point: builds the layers (DAO -> service -> UI), shows the login screen and the role menu.
+ * Console version. The window version is ui.swing.SwingApp; both get their services from Services.
+ */
 public class Main {
     private final ConsoleIO io;
     private final AuthService auth;
@@ -30,23 +28,47 @@ public class Main {
     private final ProductService products;
     private final EmployeeService employees;
     private final PerformanceService performance;
-    private final JdbcEmployeeDao employeeDao;
+    private final EmployeeDao employeeDao;
+    private final boolean demo;
 
-    public Main(ConsoleIO io, ConnectionFactory db) {
+    /** Console with MySQL. */
+    public Main(ConsoleIO io, ConnectionFactory db) { this(io, Services.database(db)); }
+
+    /** Console with any storage (database or demo). */
+    public Main(ConsoleIO io, Services s) {
         this.io = io;
-        JdbcProductDao productDao = new JdbcProductDao(db);
-        JdbcCustomerDao customerDao = new JdbcCustomerDao(db);
-        this.employeeDao = new JdbcEmployeeDao(db);
-        this.auth = new AuthService(employeeDao, customerDao, db.getAdminUsername(), db.getAdminPasswordHash());
-        this.customers = new CustomerService(customerDao, employeeDao, productDao, new JdbcFeedbackDao(db));
-        this.products = new ProductService(productDao);
-        this.employees = new EmployeeService(employeeDao, new JdbcTaskPlanDao(db));
-        this.performance = new PerformanceService(new JdbcPerformanceDao(db));
+        this.auth = s.auth;
+        this.customers = s.customers;
+        this.products = s.products;
+        this.employees = s.employees;
+        this.performance = s.performance;
+        this.employeeDao = s.employeeDao;
+        this.demo = s.demo;
     }
 
+    /**
+     * Start options:
+     *   (no argument)      window (Swing) version; uses MySQL from db.properties, or demo data if MySQL does not answer
+     *   --demo             window version with demo data
+     *   --console          console version with MySQL
+     *   --console --demo   console version with demo data
+     */
     public static void main(String[] args) {
+        boolean demo = false, console = false;
+        for (String a : args) {
+            if ("--demo".equalsIgnoreCase(a)) demo = true;
+            if ("--console".equalsIgnoreCase(a)) console = true;
+        }
+        if (!console && !java.awt.GraphicsEnvironment.isHeadless()) {
+            com.clientnest.crm.ui.swing.SwingApp.start(demo);
+            return;
+        }
         ConsoleIO io = new ConsoleIO();
         try {
+            if (demo) {
+                new Main(io, Services.demo()).run();
+                return;
+            }
             ConnectionFactory db = ConnectionFactory.fromProperties();
             db.getConnection().close();
             new Main(io, db).run();
@@ -55,6 +77,7 @@ public class Main {
         } catch (DataAccessException e) {
             io.error(e.getMessage());
             io.println("Check db.properties and that MySQL is running with the clientnest_crm database (sql/schema.sql, sql/seed.sql).");
+            io.println("No database? Start the demo instead:  java -jar dist/clientnest-crm.jar --console --demo");
             System.exit(1);
         } catch (Exception e) {
             io.error("Unexpected error: " + e);
@@ -65,7 +88,14 @@ public class Main {
     /** Login screen: choose the role, then enter ID (administrator: username) and password. Loops until exit. */
     public void run() {
         while (true) {
-            io.title("ClientNest CRM - Customer Management System");
+            io.title("ClientNest CRM - Customer Management System" + (demo ? "  [DEMO]" : ""));
+            if (demo) {
+                io.println("  DEMO MODE: data is kept in memory, nothing is saved. Test logins:");
+                io.println("    Administrator  admin / admin123");
+                io.println("    Employee       ID 1..4 / liwei123, aziza123, chenjie123, bobur123");
+                io.println("    Customer       ID 1..6 / zhang123, dilnoza123, wang123, jasur123, liu123, malika123");
+                io.println("");
+            }
             io.println("  1. Administrator");
             io.println("  2. Employee");
             io.println("  3. Customer");

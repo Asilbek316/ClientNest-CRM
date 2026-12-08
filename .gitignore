@@ -8,3 +8,5 @@ tests.txt
 check-env.*
 sinov-log.txt
 sinov.done
+docs/*.js
+docs/img/*.py

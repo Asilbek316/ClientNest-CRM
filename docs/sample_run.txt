@@ -1,0 +1,150 @@
+
+== ClientNest CRM - Customer Management System =================
+Log in (leave the username empty to exit).
+Username: Password: [!] Wrong username or password.
+
+== ClientNest CRM - Customer Management System =================
+Log in (leave the username empty to exit).
+Username: Password: [OK] Welcome, admin (ADMIN).
+
+== Administrator - admin =======================================
+  1. Add customer
+  2. Modify customer
+  3. Delete customer
+  4. Query customer information
+  5. Query products purchased by a customer
+  6. Search products
+  7. Employee performance report
+  8. Lock screen
+  0. Log out
+Choose: 
+== Add customer ================================================
+Name: Phone: E-mail (optional): Address: Credit rating A-E (empty = C): Employees: 
+  1 - Li Wei (Sales)
+  2 - Aziza Karimova (Sales)
+  3 - Chen Jie (Customer Service)
+  4 - Bobur Aliyev (Sales)
+Contact employee ID (0 = none, empty = none): Login username for the customer: Initial password (6+ chars, letter and digit): [OK] Customer #7 added. Login: testp
+
+== Administrator - admin =======================================
+  1. Add customer
+  2. Modify customer
+  3. Delete customer
+  4. Query customer information
+  5. Query products purchased by a customer
+  6. Search products
+  7. Employee performance report
+  8. Lock screen
+  0. Log out
+Choose: 
+== Query customer information ==================================
+ID, name, phone, e-mail or address (empty = all): ID | Name            | Phone         | E-mail              | Address                  | Credit | Contact
+---+-----------------+---------------+---------------------+--------------------------+--------+------------------
+2  | Dilnoza Tosheva | +998901112233 | dilnoza@example.com | Tashkent, Chilonzor 9-15 | B      | #2 Aziza Karimova
+7  | Test Person     | +998900000077 |                     | Tashkent, Yunusobod 4    | B      | #2 Aziza Karimova
+2 record(s)
+
+== Administrator - admin =======================================
+  1. Add customer
+  2. Modify customer
+  3. Delete customer
+  4. Query customer information
+  5. Query products purchased by a customer
+  6. Search products
+  7. Employee performance report
+  8. Lock screen
+  0. Log out
+Choose: 
+== SYSTEM LOCKED ===============================================
+Locked by admin. Enter the password to unlock.
+Password: [!] Wrong password (1/3).
+
+== SYSTEM LOCKED ===============================================
+Locked by admin. Enter the password to unlock.
+Password: [OK] Unlocked.
+
+== Administrator - admin =======================================
+  1. Add customer
+  2. Modify customer
+  3. Delete customer
+  4. Query customer information
+  5. Query products purchased by a customer
+  6. Search products
+  7. Employee performance report
+  8. Lock screen
+  0. Log out
+Choose: [OK] Logged out.
+
+== ClientNest CRM - Customer Management System =================
+Log in (leave the username empty to exit).
+Username: Password: [OK] Welcome, liwei (EMPLOYEE).
+
+== Employee - liwei ============================================
+  1. View my basic information
+  2. View my performance
+  3. View my work plan
+  4. Update plan progress
+  0. Log out
+Choose: 
+== My work plan ================================================
+Plan | Customer  | Planned profit | Planned time | Status      | As planned
+-----+-----------+----------------+--------------+-------------+-----------
+1    | Zhang Min | 1,200.00       | 2026-09-15   | Done        | yes
+2    | Wang Fang | 1,500.00       | 2026-10-20   | Done        | no (late)
+3    | Wang Fang | 800.00         | 2026-12-20   | In progress | -
+3 record(s)
+Plan ID:   1. Not started
+  2. In progress
+  3. Done
+New status: [OK] Plan #3 is now Done, completed as planned.
+
+== Employee - liwei ============================================
+  1. View my basic information
+  2. View my performance
+  3. View my work plan
+  4. Update plan progress
+  0. Log out
+Choose: [OK] Logged out.
+
+== ClientNest CRM - Customer Management System =================
+Log in (leave the username empty to exit).
+Username: Password: [OK] Welcome, wangfang (CUSTOMER).
+
+== Customer - wangfang =========================================
+  1. View my basic information
+  2. View my consumption information
+  3. Submit service feedback
+  4. Change password
+  0. Log out
+Choose: 
+== Submit service feedback =====================================
+Products:
+  1 - CRM Standard License
+  2 - CRM Pro License
+  3 - Cloud Storage 1TB
+  4 - Barcode Scanner X2
+  5 - Receipt Printer P58
+  6 - Annual Support Plan
+Product ID (empty = general service): Your feedback (5-500 characters): [OK] Thank you. Feedback #4 was submitted and is pending.
+
+== Customer - wangfang =========================================
+  1. View my basic information
+  2. View my consumption information
+  3. Submit service feedback
+  4. Change password
+  0. Log out
+Choose: 
+== Change password =============================================
+Current password: New password (6+ chars, letter and digit): Repeat new password: [OK] Password changed.
+
+== Customer - wangfang =========================================
+  1. View my basic information
+  2. View my consumption information
+  3. Submit service feedback
+  4. Change password
+  0. Log out
+Choose: [OK] Logged out.
+
+== ClientNest CRM - Customer Management System =================
+Log in (leave the username empty to exit).
+Username: Goodbye.

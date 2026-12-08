@@ -1,0 +1,23 @@
+MDB=C:\Program Files\MariaDB 11.8\bin 
+User	Host
+PUBLIC	
+crm	127.0.0.1
+root	127.0.0.1
+root	::1
+root	acer
+clientnest	localhost
+crm	localhost
+mariadb.sys	localhost
+root	localhost
+Grants for crm@localhost
+GRANT USAGE ON *.* TO `crm`@`localhost` IDENTIFIED BY PASSWORD '*CE540F482FD0D98888096EB29AF79BD90132C275'
+GRANT ALL PRIVILEGES ON `clientnest_crm`.* TO `crm`@`localhost`
+crm ulanish OK
+crm ulanish OK
+JUnit version 4.13.2
+...............................................................
+Time: 6.128
+
+OK (63 tests)
+
+TAMOM 

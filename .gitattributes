@@ -1,0 +1,5 @@
+# Launcher scripts are helpers, not application code
+*.bat linguist-vendored
+*.sh linguist-vendored
+*.bat text eol=crlf
+*.sh text eol=lf
